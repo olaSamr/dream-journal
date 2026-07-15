@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dream Journal - Pattern Finder</title>
+    <link rel="stylesheet" href="styles.css">
+    <!-- D3.js for visualizations -->
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <!-- d3-cloud for word clouds -->
+    <script src="https://cdn.jsdelivr.net/gh/jasondavies/d3-cloud/build/d3.layout.cloud.js"></script>
+</head>
+<body>
+    <!-- Ambient background particles - makes it feel mystical -->
+    <canvas id="particles-canvas"></canvas>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo">
+                <span class="logo-icon">&#x2728;</span>
+                <h1>Dream Journal</h1>
+                <span class="subtitle">Pattern Finder</span>
+            </div>
+            <nav class="main-nav">
+                <button class="nav-btn active" data-view="journal">Journal</button>
+                <button class="nav-btn" data-view="calendar">Calendar</button>
+                <button class="nav-btn" data-view="insights">Insights</button>
+                <button class="nav-btn" data-view="dreammap">Dream Map</button>
+            </nav>
+            <div class="connection-status">
+                <span class="status-dot"></span>
+                <span class="status-text">offline</span>
+            </div>
+        </header>
+
+        <!-- Main content area - views swap here -->
+        <main class="content">
+
+            <!-- Journal View - dream entry + list -->
+            <section id="view-journal" class="view active">
+                <div class="journal-layout">
+                    <!-- Entry form -->
+                    <div class="entry-panel">
+                        <h2 class="section-title">Record a Dream</h2>
+                        <form id="dream-form" class="dream-form">
+                            <div class="form-group">
+                                <label for="dream-date">When did you dream this?</label>
+                                <input type="date" id="dream-date" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="dream-text">What happened?</label>
+                                <textarea id="dream-text" rows="6"
+                                    placeholder="I was walking through a forest of glass trees when the sky turned purple and I realized I could breathe underwater..."
+                                    required></textarea>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Mood</label>
+                                <div class="mood-selector">
+                                    <button type="button" class="mood-btn" data-mood="peaceful">
+                                        <span class="mood-icon">&#x1F54A;</span> Peaceful
+                                    </button>
+                                    <button type="button" class="mood-btn" data-mood="exciting">
+                                        <span class="mood-icon">&#x26A1;</span> Exciting
+                                    </button>
+                                    <button type="button" class="mood-btn" data-mood="surreal">
+                                        <span class="mood-icon">&#x1F300;</span> Surreal
+                                    </button>
+                                    <button type="button" class="mood-btn" data-mood="anxious">
+                                        <span class="mood-icon">&#x1F4A8;</span> Anxious
+                                    </button>
+                                    <button type="button" class="mood-btn" data-mood="nightmare">
+                                        <span class="mood-icon">&#x1F525;</span> Nightmare
+                                    </button>
+                                </div>
+                                <input type="hidden" id="dream-mood" required>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="dream-characters">Characters</label>
+                                    <input type="text" id="dream-characters"
+                                        placeholder="mother, stranger, old friend">
+                                </div>
+                                <div class="form-group">
+                                    <label for="dream-locations">Locations</label>
+                                    <input type="text" id="dream-locations"
+                                        placeholder="childhood home, ocean, forest">
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="dream-objects">Notable Objects</label>
+                                <input type="text" id="dream-objects"
+                                    placeholder="key, mirror, clock, water">
+                            </div>
+
+                            <button type="submit" class="submit-btn">
+                                <span>Save Dream</span>
+                                <span class="btn-glow"></span>
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Dream list -->
+                    <div class="dreams-panel">
+                        <div class="panel-header">
+                            <h2 class="section-title">Dream Archive</h2>
+                            <div class="stats-mini">
+                                <span id="total-dreams">0</span> dreams logged
+                            </div>
+                        </div>
+                        <div id="dreams-list" class="dreams-list">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Calendar View -->
+            <section id="view-calendar" class="view">
+                <h2 class="section-title">Dream Calendar</h2>
+                <p class="view-description">Each dot represents a dream. Colors show your mood that night.</p>
+                <div id="calendar-container" class="calendar-container">
+                    <!-- D3 calendar heatmap goes here -->
+                </div>
+                <div class="calendar-legend">
+                    <span class="legend-item"><span class="dot peaceful"></span> Peaceful</span>
+                    <span class="legend-item"><span class="dot exciting"></span> Exciting</span>
+                    <span class="legend-item"><span class="dot surreal"></span> Surreal</span>
+                    <span class="legend-item"><span class="dot anxious"></span> Anxious</span>
+                    <span class="legend-item"><span class="dot nightmare"></span> Nightmare</span>
+                </div>
+            </section>
+
+            <!-- Insights View -->
+            <section id="view-insights" class="view">
+                <h2 class="section-title">Dream Insights</h2>
+
+                <div class="insights-grid">
+                    <!-- Stats cards -->
+                    <div class="insight-card stats-card">
+                        <h3>Stats</h3>
+                        <div id="stats-content" class="stats-content">
+                            <div class="stat">
+                                <span class="stat-value" id="stat-total">0</span>
+                                <span class="stat-label">Dreams</span>
+                            </div>
+                            <div class="stat">
+                                <span class="stat-value" id="stat-streak">0</span>
+                                <span class="stat-label">Day Streak</span>
+                            </div>
+                            <div class="stat">
+                                <span class="stat-value" id="stat-common-mood">-</span>
+                                <span class="stat-label">Top Mood</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Word cloud -->
+                    <div class="insight-card wide">
+                        <h3>Dream Elements</h3>
+                        <p class="card-description">Most frequent themes weighted by importance</p>
+                        <div id="wordcloud-container" class="viz-container"></div>
+                    </div>
+
+                    <!-- Mood timeline -->
+                    <div class="insight-card wide">
+                        <h3>Emotional Arc</h3>
+                        <p class="card-description">How your dream moods change over time</p>
+                        <div id="mood-timeline-container" class="viz-container"></div>
+                    </div>
+
+                    <!-- Recurring symbols -->
+                    <div class="insight-card">
+                        <h3>Recurring Symbols</h3>
+                        <p class="card-description">Elements that keep appearing in your dreams</p>
+                        <div id="symbols-list" class="symbols-list">
+                            <p class="placeholder-text">Log more dreams to see patterns emerge...</p>
+                        </div>
+                    </div>
+
+                    <!-- Theme clusters -->
+                    <div class="insight-card">
+                        <h3>Dream Themes</h3>
+                        <p class="card-description">Groups of similar dreams</p>
+                        <div id="themes-list" class="themes-list">
+                            <p class="placeholder-text">Need 3+ dreams for clustering...</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Dream Map View - force directed graph -->
+            <section id="view-dreammap" class="view">
+                <h2 class="section-title">Dream Map</h2>
+                <p class="view-description">
+                    A constellation of your subconscious. Symbols that appear together are pulled closer.
+                    Larger nodes appear more frequently.
+                </p>
+                <div id="dreammap-container" class="dreammap-container">
+                    <!-- D3 force-directed graph -->
+                </div>
+                <div class="dreammap-controls">
+                    <button id="btn-recenter" class="control-btn">Re-center</button>
+                    <button id="btn-export" class="control-btn">Export Data</button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+    <script src="particles.js"></script>
+    <script src="visualizations.js"></script>
+</body>
+</html>
